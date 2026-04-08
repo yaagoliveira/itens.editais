@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Analítico — Itens de Editais</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --accent4: #10b981;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --glow: rgba(0, 212, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1440px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 32px 24px 24px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+  }
+  header .inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo-group { display: flex; align-items: center; gap: 16px; }
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 20px var(--glow);
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  
+  .header-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+  }
+  .badge-blue { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); color: var(--accent); }
+  .badge-purple { background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.3); color: #a78bfa; }
+  .badge-amber { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.3); color: var(--accent3); }
+
+  /* KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 28px 0 0;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi.blue::before { background: var(--accent); }
+  .kpi.purple::before { background: var(--accent2); }
+  .kpi.amber::before { background: var(--accent3); }
+  .kpi.green::before { background: var(--accent4); }
+  .kpi.red::before { background: var(--danger); }
+
+  .kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .kpi.blue .kpi-value { color: var(--accent); }
+  .kpi.purple .kpi-value { color: #a78bfa; }
+  .kpi.amber .kpi-value { color: var(--accent3); }
+  .kpi.green .kpi-value { color: var(--accent4); }
+  .kpi.red .kpi-value { color: var(--danger); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* SECTION HEADERS */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+
+  @media (max-width: 1100px) {
+    .grid-2, .grid-3, .grid-3-1, .grid-1-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; flex-shrink: 0;
+  }
+  .dot-blue { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .dot-purple { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  .dot-amber { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .dot-green { background: var(--accent4); box-shadow: 0 0 6px var(--accent4); }
+  .dot-red { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+  canvas { max-height: 280px; }
+
+  /* BAR HORIZONTAL */
+  .bar-list { display: flex; flex-direction: column; gap: 12px; }
+  .bar-item { }
+  .bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .bar-name { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 75%; }
+  .bar-count { font-size: 12px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+  .bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+  }
+  .data-table th:first-child { border-radius: 6px 0 0 6px; }
+  .data-table th:last-child { border-radius: 0 6px 6px 0; }
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .num-cell { font-family: 'DM Mono', monospace; color: var(--accent); font-weight: 500; text-align: right; }
+  .pct-bar {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .pct-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .pct-fill { height: 100%; border-radius: 2px; }
+
+  /* STATUS PILLS */
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+  }
+  .pill-orange { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .pill-green { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .pill-blue { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+
+  /* SECTION SPACING */
+  .section { padding: 28px 0; }
+
+  /* INSIGHTS */
+  .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .insight-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .insight-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .insight-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .insight-text { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  /* HEATMAP */
+  .heatmap-wrap { overflow-x: auto; }
+  .heatmap-table { border-collapse: separate; border-spacing: 4px; font-size: 11px; width: 100%; }
+  .heatmap-table th {
+    background: none;
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 8px;
+    text-align: center;
+    font-weight: 500;
+  }
+  .heatmap-table th.row-header { text-align: left; white-space: nowrap; }
+  .heatmap-table td {
+    border-radius: 6px;
+    text-align: center;
+    padding: 8px 6px;
+    font-weight: 600;
+    min-width: 50px;
+    transition: transform 0.15s;
+    cursor: default;
+    font-size: 12px;
+  }
+  .heatmap-table td:hover { transform: scale(1.1); }
+  .heatmap-table td.row-label {
+    text-align: left;
+    padding: 6px 12px;
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+    white-space: nowrap;
+    min-width: 130px;
+    font-size: 11px;
+    transform: none !important;
+    cursor: default;
+  }
+  .hm-0 { background: var(--surface2); color: var(--muted); }
+  .hm-1 { background: rgba(0,212,255,0.1); color: #7dd3fc; }
+  .hm-2 { background: rgba(0,212,255,0.22); color: #38bdf8; }
+  .hm-3 { background: rgba(0,212,255,0.38); color: #0ea5e9; }
+  .hm-4 { background: rgba(0,212,255,0.55); color: #0369a1; }
+  .hm-5 { background: rgba(0,212,255,0.75); color: #082f49; }
+
+  footer {
+    text-align: center;
+    padding: 32px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    letter-spacing: 1px;
+    position: relative; z-index: 1;
+  }
+
+  /* animate in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card, .kpi, .insight-card { animation: fadeUp 0.5s ease both; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <div class="logo-group">
+      <div class="logo-icon">📋</div>
+      <div>
+        <h1>Itens de <span>Editais</span></h1>
+        <div class="subtitle">Dashboard Analítico & Estratégico</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="badge badge-blue">538 itens total</span>
+      <span class="badge badge-purple">10 municípios</span>
+      <span class="badge badge-amber">2 portfólios</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi blue">
+      <div class="kpi-label">Total de Itens</div>
+      <div class="kpi-value">538</div>
+      <div class="kpi-sub">em todos os municípios</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Aguardando Avaliação</div>
+      <div class="kpi-value">346</div>
+      <div class="kpi-sub">64,3% do backlog</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Maior Backlog</div>
+      <div class="kpi-value">243</div>
+      <div class="kpi-sub">Jaraguá do Sul</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Finalizados</div>
+      <div class="kpi-value">22</div>
+      <div class="kpi-sub">4,1% de conclusão</div>
+    </div>
+    <div class="kpi purple">
+      <div class="kpi-label">Verticals Ativas</div>
+      <div class="kpi-value">10</div>
+      <div class="kpi-sub">Arrecadação lidera</div>
+    </div>
+    <div class="kpi blue" style="border-top-color: #7c3aed;">
+      <div class="kpi-label">Sistemas Únicos</div>
+      <div class="kpi-value">47</div>
+      <div class="kpi-sub">Tributos (Cloud) top</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: Distribuição por Município e Vertical -->
+  <div class="section">
+    <div class="section-title">Distribuição de Backlog</div>
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-blue"></span> Itens por Município</div>
+        <div class="bar-list" id="mun-bars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-purple"></span> Itens por Vertical</div>
+        <canvas id="verticalChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 2: Sistemas e Portfólios -->
+  <div class="section">
+    <div class="section-title">Sistemas & Portfólios</div>
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-amber"></span> Top 12 Sistemas por Backlog</div>
+        <canvas id="sistemasChart"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-green"></span> Portfólio de Atendimento</div>
+        <canvas id="portfolioChart"></canvas>
+        <div style="margin-top:20px;">
+          <table class="data-table">
+            <thead><tr><th>Portfólio</th><th>Itens</th><th>%</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Portfólio SC/MG</td>
+                <td class="num-cell">372</td>
+                <td><div class="pct-bar"><div class="pct-track"><div class="pct-fill" style="width:69%;background:var(--accent);"></div></div><span style="font-size:11px;color:var(--muted)">69%</span></div></td>
+              </tr>
+              <tr>
+                <td>Portfólio SC/SP</td>
+                <td class="num-cell">165</td>
+                <td><div class="pct-bar"><div class="pct-track"><div class="pct-fill" style="width:31%;background:var(--accent2);"></div></div><span style="font-size:11px;color:var(--muted)">31%</span></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 3: Heatmap Município x Vertical -->
+  <div class="section">
+    <div class="section-title">Heatmap — Município × Vertical</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span> Concentração de Itens por Combinação</div>
+      <div class="heatmap-wrap">
+        <table class="heatmap-table" id="heatmap"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Status e Análise Temporal -->
+  <div class="section">
+    <div class="section-title">Status dos Itens</div>
+    <div class="grid-3">
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-amber"></span> Distribuição de Status</div>
+        <canvas id="statusChart"></canvas>
+      </div>
+
+      <div class="card" style="grid-column: span 2;">
+        <div class="card-title"><span class="dot dot-blue"></span> Status por Município</div>
+        <canvas id="statusMunChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 5: Tabela Detalhada Top Municípios -->
+  <div class="section">
+    <div class="section-title">Ranking Estratégico de Municípios</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-red"></span> Prioridade por Volume de Backlog</div>
+      <table class="data-table" id="rankTable"></table>
+    </div>
+  </div>
+
+  <!-- SECTION 6: Top Sistemas por Município -->
+  <div class="section">
+    <div class="section-title">Sistemas Críticos por Município</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span class="dot dot-amber"></span> Tributos (Cloud) — dominância</div>
+        <div class="bar-list" id="tributos-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot dot-purple"></span> Portfólio SC/MG vs SC/SP por Vertical</div>
+        <canvas id="portfolioVertical"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section">
+    <div class="section-title">Insights Estratégicos</div>
+    <div class="insights-grid">
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(239,68,68,0.15);">🚨</div>
+        <div>
+          <div class="insight-title" style="color:#f87171;">Jaraguá do Sul — Concentração Crítica</div>
+          <div class="insight-text">45% de todos os itens concentrados em 1 município. O sistema Tributos (Cloud) responde por 144 itens apenas nesta cidade. Prioridade máxima de triagem.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(245,158,11,0.15);">⚠️</div>
+        <div>
+          <div class="insight-title" style="color:#fbbf24;">Arrecadação — Vertical Dominante</div>
+          <div class="insight-text">47% dos itens (255) pertencem à vertical Arrecadação. Tributos (Cloud) sozinho soma 196 itens — 36% do total. Avaliar capacidade do time de produto.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(0,212,255,0.1);">📊</div>
+        <div>
+          <div class="insight-title" style="color:var(--accent);">Backlog SC/MG é 2x maior</div>
+          <div class="insight-text">O Portfólio SC/MG concentra 372 itens (69%) versus 165 do SC/SP. Verificar se a equipe responsável tem capacidade proporcional de atendimento.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(16,185,129,0.15);">✅</div>
+        <div>
+          <div class="insight-title" style="color:#34d399;">Baixa Taxa de Finalização</div>
+          <div class="insight-text">Apenas 22 itens (4,1%) estão finalizados. Revisar prazo e veracidade dos chamados abertos — possível inflação por itens duplicados ou já atendidos.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(124,58,237,0.15);">🏙️</div>
+        <div>
+          <div class="insight-title" style="color:#a78bfa;">Curitiba — Pessoal em destaque</div>
+          <div class="insight-text">Curitiba tem 40 itens, com 70% em Pessoal/RH. O sistema RH (Cloud) domina com 22 itens. Provável contrato recente com alta especificidade.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(245,158,11,0.15);">📦</div>
+        <div>
+          <div class="insight-title" style="color:#fbbf24;">Contratos — Lagoa Santa e Jaraguá</div>
+          <div class="insight-text">A vertical Contratos tem 106 itens, liderados por Jaraguá do Sul (62) e Lagoa Santa (30). Sistema Compras (Cloud) e Patrimônio precisam de atenção coordenada.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Dashboard Analítico — Itens de Editais &nbsp;|&nbsp; Gerado para discussão de prioridade, prazo e veracidade
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const municipios = ['Jaraguá do Sul','Lagoa Santa','Atibaia','Florianópolis','Criciúma','Curitiba','Divinópolis','Varginha','Guarapuava','Ibirité'];
+const munCounts =  [243, 56, 48, 46, 42, 40, 29, 28, 3, 2];
+
+const verticals = ['Arrecadação','Contratos','Pessoal','ISS','Atendimento','Contábil','Parceiros','Plataforma','Educação','Portal Serviços'];
+const vertCounts = [255, 106, 53, 39, 24, 23, 17, 11, 5, 4];
+
+const sistemas = ['Tributos (Cloud)','Compras (Cloud)','Tributos','Patrimônio (Cloud)','RH (Cloud)','e-Nota (Cloud)','Almoxarifado','Contabilidade (Cloud)','Livro Eletrônico','Contratos (Cloud)','Gestão Fiscal','Sist Social'];
+const sisCounts = [196, 30, 27, 27, 27, 23, 21, 16, 15, 15, 14, 14];
+
+const statusLabels = ['Ag. avaliação','Finalizado','Ag. análise','Melhoria aprovada','Ag. aprovação cliente'];
+const statusCounts = [346, 22, 2, 1, 1];
+
+// Heatmap data: municipio x vertical
+const heatVerticals = ['Arrecadação','Contratos','Pessoal','ISS','Atendimento','Contábil','Plataforma','Parceiros'];
+const heatData = {
+  'Jaraguá do Sul': [154,62,7,6,0,11,2,1],
+  'Lagoa Santa':    [12,30,3,0,4,4,1,2],
+  'Atibaia':        [0,0,0,21,6,0,2,14],
+  'Florianópolis':  [34,0,0,5,3,0,0,0],
+  'Criciúma':       [32,0,7,0,1,0,2,0],
+  'Curitiba':       [0,5,28,0,0,4,3,0],
+  'Divinópolis':    [16,3,1,0,7,1,1,0],
+  'Varginha':       [7,5,4,7,2,3,0,0],
+  'Guarapuava':     [0,0,2,0,1,0,0,0],
+  'Ibirité':        [0,1,1,0,0,0,0,0],
+};
+
+// Status per municipio (aguardando avaliação vs resto)
+const munStatus = {
+  'Jaraguá do Sul': {av:227,fin:10,out:6},
+  'Lagoa Santa':    {av:56,fin:0,out:0},
+  'Atibaia':        {av:0,fin:0,out:48},
+  'Florianópolis':  {av:0,fin:0,out:46},
+  'Criciúma':       {av:42,fin:0,out:0},
+  'Curitiba':       {av:0,fin:0,out:40},
+  'Divinópolis':    {av:29,fin:0,out:0},
+  'Varginha':       {av:0,fin:0,out:28},
+  'Guarapuava':     {av:0,fin:0,out:3},
+  'Ibirité':        {av:0,fin:0,out:2},
+};
+
+// Portfolio x Vertical
+const pvVerticals = ['Arrecadação','Contratos','Pessoal','ISS','Atendimento','Contábil','Plataforma','Parceiros','Educação'];
+const pvSCMG =  [214, 96, 19, 6, 12, 16, 6, 3, 0];
+const pvSCSP =  [41, 10, 34, 33, 12, 7, 5, 14, 5];
+
+// Tributos Cloud por municipio
+const tributosM = ['Jaraguá do Sul','Lagoa Santa','Florianópolis','Divinópolis','Varginha'];
+const tributosC = [144, 10, 33, 5, 4];
+
+// ── COLORS ─────────────────────────────────────────────────────────────────────
+const C = {
+  accent:  '#00d4ff',
+  purple:  '#a78bfa',
+  amber:   '#f59e0b',
+  green:   '#10b981',
+  red:     '#ef4444',
+  pink:    '#f472b6',
+  sky:     '#38bdf8',
+  lime:    '#a3e635',
+  orange:  '#fb923c',
+  teal:    '#2dd4bf',
+};
+const palette = Object.values(C);
+const bg = '#111827';
+const border = '#1e2d45';
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = border;
+Chart.defaults.font.family = "'DM Mono', monospace";
+
+// ── KPI MUNICIPALITY BARS ───────────────────────────────────────────────────
+function buildMunBars() {
+  const container = document.getElementById('mun-bars');
+  const max = Math.max(...munCounts);
+  const colors = [C.red, C.amber, C.purple, C.accent, C.green, C.sky, C.orange, C.pink, C.teal, C.lime];
+  municipios.forEach((m, i) => {
+    const pct = (munCounts[i] / max * 100).toFixed(1);
+    const div = document.createElement('div');
+    div.className = 'bar-item';
+    div.innerHTML = `
+      <div class="bar-header">
+        <span class="bar-name">${m}</span>
+        <span class="bar-count">${munCounts[i]}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%;background:${colors[i]}" data-w="${pct}"></div>
+      </div>`;
+    container.appendChild(div);
+  });
+  setTimeout(() => {
+    container.querySelectorAll('.bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ── VERTICAL DONUT ──────────────────────────────────────────────────────────
+new Chart(document.getElementById('verticalChart'), {
+  type: 'doughnut',
+  data: {
+    labels: verticals,
+    datasets: [{
+      data: vertCounts,
+      backgroundColor: palette,
+      borderColor: bg,
+      borderWidth: 3,
+      hoverBorderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} itens (${(ctx.parsed/538*100).toFixed(1)}%)` } }
+    },
+    cutout: '65%',
+  }
+});
+
+// ── SISTEMAS HORIZONTAL BAR ─────────────────────────────────────────────────
+new Chart(document.getElementById('sistemasChart'), {
+  type: 'bar',
+  data: {
+    labels: sistemas,
+    datasets: [{
+      label: 'Itens',
+      data: sisCounts,
+      backgroundColor: sistemas.map((_, i) => palette[i % palette.length] + '99'),
+      borderColor: sistemas.map((_, i) => palette[i % palette.length]),
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: border }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ── PORTFOLIO PIE ───────────────────────────────────────────────────────────
+new Chart(document.getElementById('portfolioChart'), {
+  type: 'pie',
+  data: {
+    labels: ['Portfólio SC/MG', 'Portfólio SC/SP'],
+    datasets: [{
+      data: [372, 165],
+      backgroundColor: [C.accent + 'bb', C.purple + 'bb'],
+      borderColor: [C.accent, C.purple],
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} (${(ctx.parsed/537*100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// ── STATUS DONUT ─────────────────────────────────────────────────────────────
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: statusLabels,
+    datasets: [{
+      data: statusCounts,
+      backgroundColor: [C.amber+'cc', C.green+'cc', C.accent+'cc', C.purple+'cc', C.pink+'cc'],
+      borderColor: bg,
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} (${(ctx.parsed/372*100).toFixed(1)}%)` } }
+    },
+    cutout: '58%',
+  }
+});
+
+// ── STATUS PER MUN STACKED ────────────────────────────────────────────────────
+new Chart(document.getElementById('statusMunChart'), {
+  type: 'bar',
+  data: {
+    labels: municipios,
+    datasets: [
+      {
+        label: 'Ag. Avaliação',
+        data: municipios.map(m => munStatus[m]?.av || 0),
+        backgroundColor: C.amber + 'bb',
+        borderColor: C.amber,
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+      {
+        label: 'Finalizado',
+        data: municipios.map(m => munStatus[m]?.fin || 0),
+        backgroundColor: C.green + 'bb',
+        borderColor: C.green,
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+      {
+        label: 'Outros/Sem status',
+        data: municipios.map(m => munStatus[m]?.out || 0),
+        backgroundColor: C.purple + 'bb',
+        borderColor: C.purple,
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { stacked: true, grid: { color: border }, ticks: { font: { size: 10 } } },
+    }
+  }
+});
+
+// ── HEATMAP ───────────────────────────────────────────────────────────────────
+function buildHeatmap() {
+  const table = document.getElementById('heatmap');
+  const allVals = Object.values(heatData).flat();
+  const maxVal = Math.max(...allVals);
+  function heatClass(v) {
+    if (!v) return 'hm-0';
+    const p = v / maxVal;
+    if (p < 0.05) return 'hm-1';
+    if (p < 0.15) return 'hm-2';
+    if (p < 0.35) return 'hm-3';
+    if (p < 0.6)  return 'hm-4';
+    return 'hm-5';
+  }
+  // Header
+  let head = '<thead><tr><th class="row-header">Município</th>';
+  heatVerticals.forEach(v => { head += `<th>${v}</th>`; });
+  head += '</tr></thead>';
+  table.innerHTML = head;
+  // Rows
+  const tbody = document.createElement('tbody');
+  Object.entries(heatData).forEach(([mun, vals]) => {
+    const tr = document.createElement('tr');
+    let row = `<td class="row-label">${mun}</td>`;
+    vals.forEach(v => {
+      row += `<td class="${heatClass(v)}" title="${mun} / Vertical: ${v}">${v || '—'}</td>`;
+    });
+    tr.innerHTML = row;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+}
+
+// ── RANK TABLE ────────────────────────────────────────────────────────────────
+function buildRankTable() {
+  const table = document.getElementById('rankTable');
+  const topSystems = {
+    'Jaraguá do Sul': 'Tributos (Cloud) · 144',
+    'Lagoa Santa':    'Patrimônio · 17',
+    'Atibaia':        'e-Nota · 19',
+    'Florianópolis':  'Tributos (Cloud) · 33',
+    'Criciúma':       'Tributos · 24',
+    'Curitiba':       'RH (Cloud) · 22',
+    'Divinópolis':    'Livro Eletrônico · 9',
+    'Varginha':       'Gestão Fiscal · 4',
+    'Guarapuava':     'Diversificado',
+    'Ibirité':        'Diversificado',
+  };
+  const portfolio = {
+    'Jaraguá do Sul':'SC/MG','Lagoa Santa':'SC/MG','Atibaia':'SC/SP','Florianópolis':'SC/SP',
+    'Criciúma':'SC/MG','Curitiba':'SC/SP','Divinópolis':'SC/MG','Varginha':'SC/SP',
+    'Guarapuava':'SC/SP','Ibirité':'SC/MG'
+  };
+  table.innerHTML = `<thead><tr>
+    <th>#</th><th>Município</th><th>Total</th><th>% Total</th>
+    <th>Sistema Crítico</th><th>Portfólio</th><th>Prioridade</th>
+  </tr></thead>`;
+  const tbody = document.createElement('tbody');
+  municipios.forEach((m, i) => {
+    const pct = (munCounts[i] / 538 * 100).toFixed(1);
+    let prioClass = '', prioText = '';
+    if (munCounts[i] >= 100) { prioClass = 'pill-orange'; prioText = '🔴 Alta'; }
+    else if (munCounts[i] >= 30) { prioClass = 'pill-orange'; prioText = '🟡 Média-Alta'; }
+    else { prioClass = 'pill-blue'; prioText = '🟢 Média'; }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--muted);font-size:12px;">${i+1}</td>
+      <td style="font-weight:600;">${m}</td>
+      <td class="num-cell">${munCounts[i]}</td>
+      <td>
+        <div class="pct-bar">
+          <div class="pct-track" style="width:80px"><div class="pct-fill" style="width:${pct}%;background:var(--accent)"></div></div>
+          <span style="font-size:11px;color:var(--muted)">${pct}%</span>
+        </div>
+      </td>
+      <td style="font-size:11px;color:#94a3b8">${topSystems[m]}</td>
+      <td><span class="pill pill-blue">${portfolio[m]}</span></td>
+      <td><span class="pill ${prioClass}">${prioText}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+}
+
+// ── TRIBUTOS BARS ─────────────────────────────────────────────────────────────
+function buildTributosBars() {
+  const container = document.getElementById('tributos-bars');
+  const max = Math.max(...tributosC);
+  tributosM.forEach((m, i) => {
+    const pct = (tributosC[i] / max * 100).toFixed(1);
+    const div = document.createElement('div');
+    div.className = 'bar-item';
+    div.innerHTML = `
+      <div class="bar-header">
+        <span class="bar-name">${m}</span>
+        <span class="bar-count">${tributosC[i]}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%;background:${C.amber}" data-w="${pct}"></div>
+      </div>`;
+    container.appendChild(div);
+  });
+  setTimeout(() => {
+    container.querySelectorAll('.bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 200);
+}
+
+// ── PORTFOLIO x VERTICAL ──────────────────────────────────────────────────────
+new Chart(document.getElementById('portfolioVertical'), {
+  type: 'bar',
+  data: {
+    labels: pvVerticals,
+    datasets: [
+      {
+        label: 'SC/MG',
+        data: pvSCMG,
+        backgroundColor: C.accent + '99',
+        borderColor: C.accent,
+        borderWidth: 1,
+        borderRadius: 3,
+      },
+      {
+        label: 'SC/SP',
+        data: pvSCSP,
+        backgroundColor: C.purple + '99',
+        borderColor: C.purple,
+        borderWidth: 1,
+        borderRadius: 3,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 35 } },
+      y: { grid: { color: border }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildMunBars();
+buildHeatmap();
+buildRankTable();
+buildTributosBars();
+</script>
+</body>
+</html>
